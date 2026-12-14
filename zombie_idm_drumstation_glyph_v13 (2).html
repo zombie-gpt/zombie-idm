@@ -1,0 +1,1579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZOMBIE IDM DRUMSTATION // GLYPH-V13</title>
+  <style>
+    /* ─────────────────────────────────────────────
+       4 HIGH-CONTRAST COLOR SCHEMES
+       1. ASCII YELLOW (Default: Black BG, Yellow Ink)
+       2. ASCII GREEN (Green BG, Black Ink)
+       3. B&W POSITIVE (White BG, Black Ink)
+       4. W&B NEGATIVE (Black BG, White Ink)
+       ───────────────────────────────────────────── */
+    :root {
+      --bg: #000000;
+      --panel: #080800;
+      --fg: #ffee00;
+      --fg-dim: #998f00;
+      --border: #ffee00;
+      --grid: #141400;
+      --active: #ffee00;
+      --active-fg: #000000;
+      --playhead: #ff5500;
+      --alert: #ff2200;
+      --muted: #2a2a00;
+      --meter-bg: #111100;
+    }
+
+    [data-theme="ascii-green"] {
+      --bg: #00ff41;
+      --panel: #00e63a;
+      --fg: #000000;
+      --fg-dim: #004411;
+      --border: #000000;
+      --grid: #00cc33;
+      --active: #000000;
+      --active-fg: #00ff41;
+      --playhead: #ffffff;
+      --alert: #000000;
+      --muted: #009926;
+      --meter-bg: #00b32d;
+    }
+
+    [data-theme="bw-pos"] {
+      --bg: #ffffff;
+      --panel: #f2f2f2;
+      --fg: #000000;
+      --fg-dim: #555555;
+      --border: #000000;
+      --grid: #e4e4e4;
+      --active: #000000;
+      --active-fg: #ffffff;
+      --playhead: #666666;
+      --alert: #000000;
+      --muted: #cccccc;
+      --meter-bg: #dddddd;
+    }
+
+    [data-theme="wb-neg"] {
+      --bg: #000000;
+      --panel: #0a0a0a;
+      --fg: #ffffff;
+      --fg-dim: #888888;
+      --border: #ffffff;
+      --grid: #161616;
+      --active: #ffffff;
+      --active-fg: #000000;
+      --playhead: #aaaaaa;
+      --alert: #ffffff;
+      --muted: #2e2e2e;
+      --meter-bg: #141414;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--fg);
+      font-family: "Courier New", Courier, monospace;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0.85rem 0.65rem 2.2rem;
+      user-select: none;
+      overflow-x: hidden;
+    }
+
+    .shell {
+      width: 100%;
+      max-width: 1120px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+
+    /* ─────────────────────────────────────────────
+       NON-SYMMETRICAL, 300%-SCALED PICTOGRAM HEADER
+       ───────────────────────────────────────────── */
+    .alien-top-deck {
+      display: grid;
+      grid-template-columns: 1.35fr 0.85fr 1.1fr;
+      gap: 0.55rem;
+      align-items: stretch;
+    }
+
+    .deck-block {
+      border: 3px solid var(--border);
+      background: var(--panel);
+      padding: 0.55rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    .deck-block.skew-left {
+      transform: skewX(-2deg);
+    }
+
+    .deck-block.skew-right {
+      transform: skewX(2deg);
+    }
+
+    .alien-title {
+      font-size: 1.15rem;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4rem;
+    }
+
+    .giant-glyph-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      align-items: center;
+      justify-content: space-around;
+      margin-top: 0.35rem;
+    }
+
+    /* 300% oversized tactile pictogram buttons */
+    .glyph-btn-300 {
+      background: transparent;
+      color: var(--fg);
+      border: 3px solid var(--border);
+      font-family: inherit;
+      font-size: 2.05rem; /* ~300% of standard 0.68rem UI button */
+      line-height: 1;
+      padding: 0.35rem 0.55rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 58px;
+      min-height: 56px;
+      transition: transform 0.06s, background 0.08s, color 0.08s;
+    }
+
+    .glyph-btn-300:hover {
+      background: var(--active);
+      color: var(--active-fg);
+      transform: scale(1.06);
+    }
+
+    .glyph-btn-300.active {
+      background: var(--active);
+      color: var(--active-fg);
+      box-shadow: 4px 4px 0 var(--border);
+    }
+
+    .glyph-btn-300.offset-up {
+      transform: translateY(-4px);
+    }
+
+    .glyph-btn-300.offset-down {
+      transform: translateY(4px);
+    }
+
+    .mini-badge {
+      font-size: 0.62rem;
+      font-weight: bold;
+      letter-spacing: 0.08em;
+      border: 1px solid var(--border);
+      padding: 0.12rem 0.35rem;
+      display: inline-block;
+    }
+
+    /* ─────────────────────────────────────────────
+       ASYMMETRIC TEMPO + MACRO CLUSTER
+       ───────────────────────────────────────────── */
+    .asymmetric-control-grid {
+      display: grid;
+      grid-template-columns: 0.9fr 1.4fr 0.7fr;
+      gap: 0.55rem;
+      align-items: stretch;
+    }
+
+    .tempo-cluster {
+      border: 3px solid var(--border);
+      background: var(--panel);
+      padding: 0.55rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.4rem;
+    }
+
+    .tempo-readout-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.35rem;
+    }
+
+    #bpm-num {
+      width: 78px;
+      background: var(--bg);
+      color: var(--fg);
+      border: 2px solid var(--border);
+      font-family: inherit;
+      font-size: 1.35rem;
+      font-weight: 900;
+      text-align: center;
+      padding: 0.15rem;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      background: var(--muted);
+      border: 1px solid var(--border);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 22px;
+      background: var(--fg);
+      border: 2px solid var(--bg);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 22px;
+      background: var(--fg);
+      border: 2px solid var(--bg);
+      cursor: pointer;
+      border-radius: 0;
+    }
+
+    .macro-cluster {
+      border: 3px solid var(--border);
+      background: var(--panel);
+      padding: 0.55rem;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.5rem;
+    }
+
+    .macro-item {
+      border: 1px solid var(--border);
+      padding: 0.35rem 0.45rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .macro-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      font-weight: bold;
+    }
+
+    .glyph-set-cluster {
+      border: 3px solid var(--border);
+      background: var(--panel);
+      padding: 0.55rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.35rem;
+    }
+
+    .glyph-set-btn {
+      background: transparent;
+      color: var(--fg);
+      border: 2px solid var(--border);
+      font-family: inherit;
+      font-size: 1.25rem;
+      padding: 0.32rem 0.45rem;
+      cursor: pointer;
+      text-align: center;
+      font-weight: bold;
+    }
+
+    .glyph-set-btn.active,
+    .glyph-set-btn:hover {
+      background: var(--active);
+      color: var(--active-fg);
+    }
+
+    /* ─────────────────────────────────────────────
+       GEOMETRIC EMOJI SEQUENCER MATRIX (NON-SQUARE)
+       ───────────────────────────────────────────── */
+    .machine {
+      border: 3px solid var(--border);
+      background: var(--bg);
+      padding: 0.65rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .channel {
+      display: grid;
+      grid-template-columns: 118px 68px 1fr;
+      gap: 0.45rem;
+      align-items: center;
+    }
+
+    /* Alternate row horizontal stagger for abnormal non-symmetrical visual rhythm */
+    .channel:nth-child(even) {
+      padding-left: 10px;
+    }
+
+    .channel-label {
+      border: 2px solid var(--border);
+      background: var(--panel);
+      padding: 0.28rem 0.4rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .channel-label:hover {
+      background: var(--active);
+      color: var(--active-fg);
+    }
+
+    .ch-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.92rem;
+      font-weight: 900;
+    }
+
+    .ch-sub {
+      font-size: 0.58rem;
+      opacity: 0.85;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ch-btns {
+      display: flex;
+      gap: 4px;
+    }
+
+    .mini-glyph-btn {
+      width: 31px;
+      height: 34px;
+      border: 2px solid var(--border);
+      background: transparent;
+      color: var(--fg);
+      font-size: 1.05rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mini-glyph-btn.muted,
+    .mini-glyph-btn.soloed {
+      background: var(--active);
+      color: var(--active-fg);
+    }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(16, 1fr);
+      gap: 3px;
+    }
+
+    /* Non-square geometric glyph step cells */
+    .step {
+      aspect-ratio: 1;
+      min-height: 32px;
+      background: var(--grid);
+      border: 1px solid var(--border);
+      clip-path: polygon(14% 0%, 86% 0%, 100% 50%, 86% 100%, 14% 100%, 0% 50%);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      line-height: 1;
+      transition: transform 0.05s, background 0.06s;
+    }
+
+    .step:nth-child(4n+1) {
+      border-width: 2px;
+      clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+    }
+
+    .step.on {
+      background: var(--panel);
+      border-width: 2px;
+      transform: scale(1.04);
+    }
+
+    .step.accent {
+      background: var(--active);
+      color: var(--active-fg);
+      transform: scale(1.1);
+    }
+
+    .step.playhead {
+      outline: 3px solid var(--playhead);
+      outline-offset: -3px;
+      transform: scale(1.14);
+      z-index: 2;
+    }
+
+    /* ─────────────────────────────────────────────
+       MASTER BUS + OFFLINE WAV EXPORT FOOTER
+       ───────────────────────────────────────────── */
+    .bottom-deck {
+      display: grid;
+      grid-template-columns: 1.2fr 0.9fr 0.9fr;
+      gap: 0.55rem;
+    }
+
+    .bus-card {
+      border: 3px solid var(--border);
+      background: var(--panel);
+      padding: 0.55rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.4rem;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 14px;
+      background: var(--meter-bg);
+      border: 2px solid var(--border);
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--fg);
+      transition: width 0.04s linear;
+    }
+
+    .status-strip {
+      border: 2px solid var(--border);
+      background: var(--panel);
+      padding: 0.4rem 0.6rem;
+      font-size: 0.72rem;
+      font-weight: bold;
+      letter-spacing: 0.06em;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    @media (max-width: 860px) {
+      .alien-top-deck,
+      .asymmetric-control-grid,
+      .bottom-deck {
+        grid-template-columns: 1fr;
+      }
+      .deck-block.skew-left,
+      .deck-block.skew-right {
+        transform: none;
+      }
+      .channel {
+        grid-template-columns: 88px 56px 1fr;
+      }
+      .step {
+        min-height: 24px;
+        font-size: 0.95rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <!-- NON-SYMMETRICAL 300%-SCALED ALIEN PICTOGRAM DECK -->
+    <section class="alien-top-deck">
+      <!-- Transport & Mutation Pictograms -->
+      <div class="deck-block skew-left">
+        <div class="alien-title">
+          <span>👽 ZOMBIE IDM // V13</span>
+          <span class="mini-badge" id="engine-badge">DSP READY</span>
+        </div>
+        <div class="giant-glyph-strip" role="group" aria-label="Transport and mutation controls">
+          <button id="btn-play" class="glyph-btn-300 offset-up" type="button" title="PLAY [SPACE]">▶</button>
+          <button id="btn-stop" class="glyph-btn-300 offset-down" type="button" title="STOP">⏹</button>
+          <button id="btn-clear" class="glyph-btn-300" type="button" title="CLEAR GRID">✖</button>
+          <button id="btn-idm-rand" class="glyph-btn-300 offset-up" type="button" title="MUTATE VOICES + FX">☢</button>
+          <button id="btn-perm-pattern" class="glyph-btn-300 offset-down" type="button" title="EUCLID / IDM PATTERN">☣</button>
+        </div>
+      </div>
+
+      <!-- 4 High-Contrast ASCII / Monochrome Color Schemes -->
+      <div class="deck-block">
+        <div class="alien-title">
+          <span>☯ SPECTRUM</span>
+          <span class="mini-badge" id="theme-badge">ASCII YELLOW</span>
+        </div>
+        <div class="giant-glyph-strip" role="group" aria-label="Color schemes">
+          <button id="theme-yellow" class="glyph-btn-300 active" type="button" title="ASCII YELLOW (BLACK BG / YELLOW INK)">🟨</button>
+          <button id="theme-green" class="glyph-btn-300 offset-up" type="button" title="ASCII GREEN (GREEN BG / BLACK INK)">🟩</button>
+          <button id="theme-bw" class="glyph-btn-300 offset-down" type="button" title="BLACK & WHITE POSITIVE">🔲</button>
+          <button id="theme-wb" class="glyph-btn-300" type="button" title="WHITE & BLACK NEGATIVE">🔳</button>
+        </div>
+      </div>
+
+      <!-- Offline Render & DNA Reset Pictograms -->
+      <div class="deck-block skew-right">
+        <div class="alien-title">
+          <span>🤖 BOUNCE / DNA</span>
+          <span class="mini-badge" id="render-badge">44.1K MONO</span>
+        </div>
+        <div class="giant-glyph-strip" role="group" aria-label="Render and DNA controls">
+          <button id="btn-toggle-drift" class="glyph-btn-300 active" type="button" title="HIT DRIFT TOGGLE">😈</button>
+          <button id="btn-reset-all" class="glyph-btn-300 offset-up" type="button" title="RESET DNA & FX">☮</button>
+          <button id="btn-render-wav" class="glyph-btn-300 offset-down" type="button" title="OFFLINE RENDER + EXPORT WAV">⏺</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ASYMMETRIC TEMPO, SYNTHESIS MACROS & EMOJI GEOMETRY SELECTOR -->
+    <section class="asymmetric-control-grid">
+      <!-- Tempo Cluster -->
+      <div class="tempo-cluster">
+        <div class="tempo-readout-row">
+          <span style="font-size:1.3rem;font-weight:900;">⏱ BPM</span>
+          <div style="display:flex;gap:4px;align-items:center;">
+            <button id="bpm-dec" class="mini-glyph-btn" type="button" title="-5 BPM">➖</button>
+            <input id="bpm-num" type="number" min="60" max="220" value="142" aria-label="Tempo BPM" />
+            <button id="bpm-inc" class="mini-glyph-btn" type="button" title="+5 BPM">➕</button>
+          </div>
+        </div>
+        <input type="range" id="tempo" min="60" max="220" value="142" />
+        <div style="display:flex;justify-content:space-between;font-size:0.68rem;font-weight:bold;">
+          <span>BARS BOUNCE:</span>
+          <select id="bounce-bars" style="background:var(--bg);color:var(--fg);border:1px solid var(--border);font-family:inherit;font-weight:bold;">
+            <option value="1">1 BAR</option>
+            <option value="2" selected>2 BARS</option>
+            <option value="4">4 BARS</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Synthesis Macro Cluster -->
+      <div class="macro-cluster">
+        <div class="macro-item">
+          <div class="macro-head">
+            <span>⚡ SNAP</span>
+            <span id="val-transient">80%</span>
+          </div>
+          <input type="range" id="macro-transient" min="0" max="150" value="80" />
+        </div>
+        <div class="macro-item">
+          <div class="macro-head">
+            <span>🛸 FM METAL</span>
+            <span id="val-metallic">85%</span>
+          </div>
+          <input type="range" id="macro-metallic" min="0" max="150" value="85" />
+        </div>
+        <div class="macro-item">
+          <div class="macro-head">
+            <span>🔥 FOLD GRIT</span>
+            <span id="val-grit">70%</span>
+          </div>
+          <input type="range" id="macro-grit" min="0" max="150" value="70" />
+        </div>
+        <div class="macro-item">
+          <div class="macro-head">
+            <span>🌀 DRIFT</span>
+            <span id="val-drift">30%</span>
+          </div>
+          <input type="range" id="macro-drift" min="0" max="100" value="30" />
+        </div>
+      </div>
+
+      <!-- 3 Geometric Emoji Sequencer Modes -->
+      <div class="glyph-set-cluster" role="group" aria-label="Sequencer geometric emoji mode">
+        <div style="font-size:0.68rem;font-weight:900;letter-spacing:0.08em;">STEP GEOMETRY</div>
+        <button id="glyph-mode-0" class="glyph-set-btn active" type="button">🔺 / 🟠 / 🔻</button>
+        <button id="glyph-mode-1" class="glyph-set-btn" type="button">💀 / ☠ / 👹</button>
+        <button id="glyph-mode-2" class="glyph-set-btn" type="button">☢ / ☣ / ⚠</button>
+      </div>
+    </section>
+
+    <!-- 8-CHANNEL x 16-STEP GEOMETRIC EMOJI SEQUENCER -->
+    <section class="machine" id="machine"></section>
+
+    <!-- MASTER BUS DYNAMICS & METERS -->
+    <section class="bottom-deck">
+      <div class="bus-card">
+        <div style="display:flex;justify-content:space-between;font-size:0.75rem;font-weight:900;">
+          <span>🗜 BUS COMP THRESH</span>
+          <span id="val-comp-thresh">-16 dB</span>
+        </div>
+        <input type="range" id="comp-thresh" min="-40" max="0" step="1" value="-16" />
+        <div style="display:flex;justify-content:space-between;font-size:0.75rem;font-weight:900;">
+          <span>🧱 LIMITER CEIL</span>
+          <span id="val-lim-ceil">-0.8 dB</span>
+        </div>
+        <input type="range" id="lim-ceil" min="-12" max="-0.1" step="0.1" value="-0.8" />
+      </div>
+
+      <div class="bus-card">
+        <div style="display:flex;justify-content:space-between;font-size:0.75rem;font-weight:900;">
+          <span>🔊 MASTER GAIN</span>
+          <span id="val-master-out">90%</span>
+        </div>
+        <input type="range" id="master-out" min="0" max="120" step="1" value="90" />
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.72rem;font-weight:900;">
+          <span>BRICKWALL LIMITER</span>
+          <button id="btn-limiter-toggle" class="mini-glyph-btn soloed" type="button" style="width:auto;padding:0 10px;">ON</button>
+        </div>
+      </div>
+
+      <div class="bus-card">
+        <div style="display:flex;justify-content:space-between;font-size:0.68rem;font-weight:900;">
+          <span>COMP GR</span>
+          <span id="meter-comp-text">0.0 dB</span>
+        </div>
+        <div class="meter-track"><div class="meter-fill" id="meter-comp-bar"></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:0.68rem;font-weight:900;">
+          <span>MASTER PEAK</span>
+          <span id="meter-peak-text">-inf dB</span>
+        </div>
+        <div class="meter-track"><div class="meter-fill" id="meter-peak-bar"></div></div>
+      </div>
+    </section>
+
+    <div class="status-strip">
+      <span id="fx-info">STEP STATES: [0: OFF] → [1: HIT] → [2: ACCENT] · SPACE: PLAY/STOP · G: CYCLE GLYPHS</span>
+      <span>PRE-BAKED DSP TABLES · ZERO-ALLOC SCHEDULER · OFFLINE WAV</span>
+    </div>
+  </main>
+
+  <script>
+    // ─────────────────────────────────────────────
+    // 1. CONFIGURATION, GEOMETRIC GLYPH SETS & DNA
+    // ─────────────────────────────────────────────
+    const CHANNELS = [
+      { id: "bd", name: "BD", icon: "💀" },
+      { id: "sd", name: "SD", icon: "⚡" },
+      { id: "lt", name: "LT", icon: "🛸" },
+      { id: "mt", name: "MT", icon: "☢" },
+      { id: "ht", name: "HT", icon: "☣" },
+      { id: "ch", name: "CH", icon: "🔺" },
+      { id: "oh", name: "OH", icon: "🟠" },
+      { id: "cp", name: "CP", icon: "👹" }
+    ];
+
+    const STEPS = 16;
+
+    // 3 Geometric Emoji Sets: [state 0 (OFF), state 1 (HIT), state 2 (ACCENT)]
+    const GLYPH_SETS = [
+      ["🔻", "🟠", "🔺"], // Set 0: Inverted Triangle (Off) -> Orange Circle (Hit) -> Up Triangle (Accent)
+      ["💀", "☠", "👹"],  // Set 1: Skull (Off) -> Crossbones (Hit) -> Oni/Ogre (Accent)
+      ["⚠", "☣", "☢"]   // Set 2: Warning (Off) -> Biohazard (Hit) -> Radioactive (Accent)
+    ];
+
+    const FX_LIST = ["RING MOD", "DISTORTION", "ROBOT", "ECHO", "GLITCH", "BEAT REPEAT"];
+    const METALLIC_RATIOS = [1.0, 1.483, 1.801, 2.546, 2.634, 3.902];
+
+    function createDefaultDNA() {
+      return [
+        { pitch: 44, snapHz: 460, fmRatio: 1.414, fmDepth: 0.45, decay: 0.40, grit: 0.65, metal: 0.25 },
+        { pitch: 185, snapHz: 620, fmRatio: 2.310, fmDepth: 0.85, decay: 0.21, grit: 0.60, metal: 0.80 },
+        { pitch: 82, snapHz: 340, fmRatio: 1.414, fmDepth: 0.90, decay: 0.32, grit: 0.55, metal: 0.85 },
+        { pitch: 138, snapHz: 480, fmRatio: 2.756, fmDepth: 0.95, decay: 0.26, grit: 0.55, metal: 0.90 },
+        { pitch: 235, snapHz: 890, fmRatio: 3.141, fmDepth: 1.05, decay: 0.20, grit: 0.60, metal: 0.95 },
+        { pitch: 310, snapHz: 1400, fmRatio: 1.732, fmDepth: 0.80, decay: 0.052, grit: 0.55, metal: 1.00 },
+        { pitch: 295, snapHz: 1100, fmRatio: 1.618, fmDepth: 0.90, decay: 0.34, grit: 0.60, metal: 1.00 },
+        { pitch: 420, snapHz: 1600, fmRatio: 2.414, fmDepth: 0.95, decay: 0.24, grit: 0.70, metal: 0.90 }
+      ];
+    }
+
+    // ─────────────────────────────────────────────
+    // 2. PRE-BAKED DSP CURVE CACHE (ZERO PER-HIT ALLOC)
+    // ─────────────────────────────────────────────
+    const CURVE_CACHE = new Map();
+    function getCachedCurve(driveAmount) {
+      const key = Math.round(Math.max(0.05, Math.min(2.0, driveAmount)) * 20);
+      if (CURVE_CACHE.has(key)) return CURVE_CACHE.get(key);
+
+      const n = 256;
+      const curve = new Float32Array(n);
+      const d = key / 20;
+      const k = d * 75;
+      for (let i = 0; i < n; i++) {
+        const x = (i * 2) / (n - 1) - 1;
+        const shaped = Math.tanh(x * (1 + k * 0.07)) + 0.14 * Math.sin(x * k * 0.14);
+        curve[i] = Math.max(-1, Math.min(1, shaped * 0.88));
+      }
+      CURVE_CACHE.set(key, curve);
+      return curve;
+    }
+
+    const ROBOT_CURVE = (() => {
+      const curve = new Float32Array(256);
+      for (let i = 0; i < 256; i++) {
+        const x = (i * 2) / 255 - 1;
+        curve[i] = Math.round(x * 12) / 12;
+      }
+      return curve;
+    })();
+
+    // ─────────────────────────────────────────────
+    // 3. STATE & CACHED DOM MATRIX
+    // ─────────────────────────────────────────────
+    let audioCtx = null;
+    let isPlaying = false;
+    let currentStep = 0;
+    let nextNoteTime = 0;
+    let timerID = null;
+    let tempo = 142;
+    let activeGlyphSet = 0;
+
+    const pattern = CHANNELS.map(() => Array(STEPS).fill(0));
+    const muted = CHANNELS.map(() => false);
+    const soloed = CHANNELS.map(() => false);
+    const stepCells = CHANNELS.map(() => Array(STEPS).fill(null));
+    let activePlayheadStep = -1;
+
+    let voiceDNA = createDefaultDNA();
+    const channelFX = CHANNELS.map(() => ({ name: null, params: {} }));
+
+    const macros = {
+      transient: 0.80,
+      metallic: 0.85,
+      grit: 0.70,
+      drift: 0.30,
+      hitDriftEnabled: true
+    };
+
+    let masterBus = null;
+    let masterCompressor = null;
+    let masterLimiter = null;
+    let masterOutGain = null;
+    let masterAnalyser = null;
+    let limiterEnabled = true;
+
+    const masterParams = {
+      compThresh: -16,
+      limCeilingDb: -0.8,
+      outGain: 0.90
+    };
+
+    // ─────────────────────────────────────────────
+    // 4. BUILD CACHED SEQUENCER MATRIX
+    // ─────────────────────────────────────────────
+    const machineEl = document.getElementById("machine");
+
+    CHANNELS.forEach((ch, ci) => {
+      const row = document.createElement("div");
+      row.className = "channel";
+
+      const label = document.createElement("div");
+      label.className = "channel-label";
+      label.title = "Audition & micro-mutate voice DNA";
+      label.innerHTML = `
+        <div class="ch-top"><span>${ch.icon} ${ch.name}</span><span id="fx-${ci}"></span></div>
+        <div class="ch-sub" id="dna-${ci}"></div>
+      `;
+      label.addEventListener("click", () => {
+        ensureAudio();
+        mutateSingleVoice(ci, 0.3);
+        const now = audioCtx.currentTime + 0.005;
+        const src = playVoice(audioCtx, ci, now, 1.25, liveNoiseBuffer);
+        if (src) routeChannelFX(audioCtx, channelFX[ci], src, now, masterBus);
+      });
+
+      const btnWrap = document.createElement("div");
+      btnWrap.className = "ch-btns";
+
+      const muteBtn = document.createElement("button");
+      muteBtn.className = "mini-glyph-btn";
+      muteBtn.type = "button";
+      muteBtn.textContent = "🔇";
+      muteBtn.title = "Mute";
+      muteBtn.addEventListener("click", () => {
+        muted[ci] = !muted[ci];
+        muteBtn.classList.toggle("muted", muted[ci]);
+      });
+
+      const soloBtn = document.createElement("button");
+      soloBtn.className = "mini-glyph-btn";
+      soloBtn.type = "button";
+      soloBtn.textContent = "👁";
+      soloBtn.title = "Solo";
+      soloBtn.addEventListener("click", () => {
+        soloed[ci] = !soloed[ci];
+        soloBtn.classList.toggle("soloed", soloed[ci]);
+      });
+
+      btnWrap.append(muteBtn, soloBtn);
+
+      const stepsEl = document.createElement("div");
+      stepsEl.className = "steps";
+
+      for (let s = 0; s < STEPS; s++) {
+        const step = document.createElement("div");
+        step.className = "step";
+        step.textContent = GLYPH_SETS[activeGlyphSet][0];
+        step.addEventListener("click", () => {
+          pattern[ci][s] = (pattern[ci][s] + 1) % 3;
+          renderStepVisual(ci, s);
+        });
+        stepCells[ci][s] = step;
+        stepsEl.appendChild(step);
+      }
+
+      row.append(label, btnWrap, stepsEl);
+      machineEl.appendChild(row);
+    });
+
+    function renderStepVisual(ci, s) {
+      const el = stepCells[ci][s];
+      const val = pattern[ci][s];
+      el.classList.toggle("on", val === 1);
+      el.classList.toggle("accent", val === 2);
+      el.textContent = GLYPH_SETS[activeGlyphSet][val];
+    }
+
+    function syncPatternDOM() {
+      for (let ci = 0; ci < CHANNELS.length; ci++) {
+        for (let s = 0; s < STEPS; s++) {
+          renderStepVisual(ci, s);
+        }
+      }
+    }
+
+    function updateDNALabels() {
+      voiceDNA.forEach((d, ci) => {
+        const el = document.getElementById(`dna-${ci}`);
+        if (el) el.textContent = `${Math.round(d.pitch)}Hz · FM ${d.fmRatio.toFixed(2)}`;
+      });
+    }
+    updateDNALabels();
+
+    // ─────────────────────────────────────────────
+    // 5. UNIFIED LIVE + OFFLINE AUDIO ENGINE
+    // ─────────────────────────────────────────────
+    let liveNoiseBuffer = null;
+
+    function createNoiseBuffer(ctx) {
+      const len = Math.floor(ctx.sampleRate * 1.2);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      return buf;
+    }
+
+    function buildMasterGraph(ctx) {
+      const bus = ctx.createGain();
+      bus.gain.value = 0.85;
+
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = masterParams.compThresh;
+      comp.knee.value = 6;
+      comp.ratio.value = 6.5;
+      comp.attack.value = 0.003;
+      comp.release.value = 0.10;
+
+      const limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = masterParams.limCeilingDb;
+      limiter.knee.value = 0;
+      limiter.ratio.value = 20;
+      limiter.attack.value = 0.0008;
+      limiter.release.value = 0.04;
+
+      const out = ctx.createGain();
+      out.gain.value = masterParams.outGain;
+
+      bus.connect(comp);
+      if (limiterEnabled) {
+        comp.connect(limiter);
+        limiter.connect(out);
+      } else {
+        comp.connect(out);
+      }
+
+      return { bus, comp, limiter, out };
+    }
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: "interactive" });
+        liveNoiseBuffer = createNoiseBuffer(audioCtx);
+        const graph = buildMasterGraph(audioCtx);
+        masterBus = graph.bus;
+        masterCompressor = graph.comp;
+        masterLimiter = graph.limiter;
+        masterOutGain = graph.out;
+
+        masterAnalyser = audioCtx.createAnalyser();
+        masterAnalyser.fftSize = 256;
+        masterOutGain.connect(masterAnalyser);
+        masterAnalyser.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+
+    function updateLimiterRouting() {
+      if (!masterCompressor || !masterLimiter || !masterOutGain) return;
+      try {
+        masterCompressor.disconnect();
+        masterLimiter.disconnect();
+      } catch (_) {}
+      if (limiterEnabled) {
+        masterCompressor.connect(masterLimiter);
+        masterLimiter.connect(masterOutGain);
+      } else {
+        masterCompressor.connect(masterOutGain);
+      }
+    }
+
+    function getEffectiveVoiceParams(ci, accent, deterministic = false) {
+      const base = voiceDNA[ci];
+      const driftAmt = (!deterministic && macros.hitDriftEnabled) ? macros.drift * 0.32 : 0;
+      const r = () => (driftAmt ? (Math.random() * 2 - 1) * driftAmt : 0);
+
+      return {
+        pitch: Math.max(24, base.pitch * (1 + r() * 0.4)),
+        snapHz: Math.max(120, base.snapHz * (1 + r() * 0.45) * (0.5 + macros.transient * 0.85)),
+        fmRatio: Math.max(0.5, base.fmRatio * (1 + r() * 0.3)),
+        fmDepth: Math.max(0, base.fmDepth * (1 + r() * 0.35) * (0.2 + macros.metallic * 1.2)),
+        decay: Math.max(0.03, base.decay * (1 + r() * 0.3) * (0.7 + macros.grit * 0.4)),
+        grit: Math.min(1.8, Math.max(0.05, base.grit * (0.25 + macros.grit * 1.2))),
+        metal: Math.min(1.5, Math.max(0, base.metal * (0.2 + macros.metallic * 1.15))),
+        accent
+      };
+    }
+
+    function triggerClick(ctx, time, freq, level, dest) {
+      if (level <= 0.02) return;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(freq, time);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(45, freq * 0.12), time + 0.008);
+      g.gain.setValueAtTime(level, time);
+      g.gain.exponentialRampToValueAtTime(0.0001, time + 0.01);
+      osc.connect(g);
+      g.connect(dest);
+      osc.start(time);
+      osc.stop(time + 0.012);
+    }
+
+    function playVoice(ctx, ci, time, accent, nBuf, deterministic = false) {
+      const ch = CHANNELS[ci];
+      const p = getEffectiveVoiceParams(ci, accent, deterministic);
+      const out = ctx.createGain();
+
+      if (ch.id === "bd") {
+        const carrier = ctx.createOscillator();
+        const mod = ctx.createOscillator();
+        const modGain = ctx.createGain();
+        const shaper = ctx.createWaveShaper();
+        const env = ctx.createGain();
+
+        carrier.type = "sine";
+        const startF = p.pitch + p.snapHz * (0.6 + macros.transient * 0.85);
+        carrier.frequency.setValueAtTime(startF, time);
+        carrier.frequency.exponentialRampToValueAtTime(p.pitch * 1.2, time + 0.032);
+        carrier.frequency.exponentialRampToValueAtTime(Math.max(28, p.pitch * 0.8), time + p.decay);
+
+        mod.type = "triangle";
+        mod.frequency.setValueAtTime(p.pitch * p.fmRatio * 2, time);
+        modGain.gain.setValueAtTime(p.pitch * p.fmDepth * 3.2, time);
+        modGain.gain.exponentialRampToValueAtTime(0.01, time + 0.06);
+
+        shaper.curve = getCachedCurve(p.grit * 0.9);
+        env.gain.setValueAtTime(0.95 * p.accent, time);
+        env.gain.exponentialRampToValueAtTime(0.0008, time + p.decay);
+
+        mod.connect(modGain);
+        modGain.connect(carrier.frequency);
+        carrier.connect(shaper);
+        shaper.connect(env);
+        env.connect(out);
+        triggerClick(ctx, time, 2200 + p.snapHz * 1.8, 0.5 * macros.transient * p.accent, out);
+
+        carrier.start(time);
+        mod.start(time);
+        carrier.stop(time + p.decay + 0.03);
+        mod.stop(time + p.decay + 0.03);
+        return out;
+      }
+
+      if (ch.id === "sd" || ch.id === "cp") {
+        const osc = ctx.createOscillator();
+        const mod = ctx.createOscillator();
+        const modGain = ctx.createGain();
+        const noise = ctx.createBufferSource();
+        const bp = ctx.createBiquadFilter();
+        const shaper = ctx.createWaveShaper();
+        const env = ctx.createGain();
+
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(p.pitch + p.snapHz * 0.4, time);
+        osc.frequency.exponentialRampToValueAtTime(p.pitch, time + 0.03);
+
+        mod.type = "square";
+        mod.frequency.value = p.pitch * p.fmRatio;
+        modGain.gain.setValueAtTime(p.pitch * p.fmDepth * 4.0, time);
+        modGain.gain.exponentialRampToValueAtTime(0.1, time + p.decay * 0.65);
+
+        noise.buffer = nBuf;
+        bp.type = "bandpass";
+        bp.frequency.value = (ch.id === "cp" ? 1550 : 2400) + p.metal * 1100;
+        bp.Q.value = 2.4;
+
+        shaper.curve = getCachedCurve(p.grit * 1.05);
+        env.gain.setValueAtTime(0.82 * p.accent, time);
+        env.gain.exponentialRampToValueAtTime(0.0008, time + p.decay);
+
+        mod.connect(modGain);
+        modGain.connect(osc.frequency);
+        osc.connect(shaper);
+        noise.connect(bp);
+        bp.connect(shaper);
+        shaper.connect(env);
+        env.connect(out);
+        triggerClick(ctx, time, 3400, 0.45 * macros.transient * p.accent, out);
+
+        osc.start(time);
+        mod.start(time);
+        noise.start(time);
+        const stopT = time + p.decay + 0.03;
+        osc.stop(stopT);
+        mod.stop(stopT);
+        noise.stop(stopT);
+        return out;
+      }
+
+      if (ch.id === "ch" || ch.id === "oh") {
+        const isOpen = ch.id === "oh";
+        const sum = ctx.createGain();
+        sum.gain.value = 0.22;
+
+        METALLIC_RATIOS.forEach((ratio, idx) => {
+          const osc = ctx.createOscillator();
+          osc.type = idx % 2 === 0 ? "square" : "sawtooth";
+          osc.frequency.value = p.pitch * ratio * (1 + idx * 0.015 * p.metal);
+          osc.connect(sum);
+          osc.start(time);
+          osc.stop(time + p.decay + 0.03);
+        });
+
+        const hp = ctx.createBiquadFilter();
+        hp.type = "highpass";
+        hp.frequency.value = isOpen ? 5000 : 6500;
+
+        const shaper = ctx.createWaveShaper();
+        shaper.curve = getCachedCurve(p.grit * 1.1);
+
+        const env = ctx.createGain();
+        env.gain.setValueAtTime((isOpen ? 0.34 : 0.42) * p.accent, time);
+        env.gain.exponentialRampToValueAtTime(0.0008, time + p.decay);
+
+        sum.connect(hp);
+        hp.connect(shaper);
+        shaper.connect(env);
+        env.connect(out);
+        return out;
+      }
+
+      // Metallic FM Toms (LT / MT / HT)
+      const carrier = ctx.createOscillator();
+      const mod = ctx.createOscillator();
+      const modGain = ctx.createGain();
+      const shaper = ctx.createWaveShaper();
+      const env = ctx.createGain();
+
+      carrier.type = "sine";
+      carrier.frequency.setValueAtTime(p.pitch + p.snapHz * 0.7, time);
+      carrier.frequency.exponentialRampToValueAtTime(p.pitch, time + 0.03);
+
+      mod.type = "sawtooth";
+      mod.frequency.value = p.pitch * p.fmRatio;
+      modGain.gain.setValueAtTime(p.pitch * p.fmDepth * 4.8, time);
+      modGain.gain.exponentialRampToValueAtTime(p.pitch * 0.3, time + p.decay);
+
+      shaper.curve = getCachedCurve(p.grit * 0.95);
+      env.gain.setValueAtTime(0.76 * p.accent, time);
+      env.gain.exponentialRampToValueAtTime(0.0008, time + p.decay);
+
+      mod.connect(modGain);
+      modGain.connect(carrier.frequency);
+      carrier.connect(shaper);
+      shaper.connect(env);
+      env.connect(out);
+      triggerClick(ctx, time, p.pitch * 8, 0.4 * macros.transient * p.accent, out);
+
+      carrier.start(time);
+      mod.start(time);
+      carrier.stop(time + p.decay + 0.03);
+      mod.stop(time + p.decay + 0.03);
+      return out;
+    }
+
+    function routeChannelFX(ctx, fx, source, time, target) {
+      if (!fx || !fx.name) {
+        source.connect(target);
+        return;
+      }
+      switch (fx.name) {
+        case "RING MOD": {
+          const mod = ctx.createOscillator();
+          const modGain = ctx.createGain();
+          const mult = ctx.createGain();
+          mod.type = "sawtooth";
+          mod.frequency.value = fx.params.freq ?? 120;
+          modGain.gain.value = 0.75;
+          mod.connect(modGain);
+          modGain.connect(mult.gain);
+          source.connect(mult);
+          mult.connect(target);
+          mod.start(time);
+          mod.stop(time + 0.7);
+          break;
+        }
+        case "DISTORTION": {
+          const shaper = ctx.createWaveShaper();
+          shaper.curve = getCachedCurve(1.45);
+          const g = ctx.createGain();
+          g.gain.value = 0.6;
+          source.connect(shaper);
+          shaper.connect(g);
+          g.connect(target);
+          break;
+        }
+        case "ROBOT": {
+          const shaper = ctx.createWaveShaper();
+          shaper.curve = ROBOT_CURVE;
+          const bp = ctx.createBiquadFilter();
+          bp.type = "bandpass";
+          bp.frequency.value = fx.params.cutoff ?? 1600;
+          bp.Q.value = 3.0;
+          source.connect(shaper);
+          shaper.connect(bp);
+          bp.connect(target);
+          break;
+        }
+        case "ECHO": {
+          const delay = ctx.createDelay(0.6);
+          const fb = ctx.createGain();
+          const wet = ctx.createGain();
+          delay.delayTime.value = fx.params.time ?? 0.13;
+          fb.gain.value = 0.4;
+          wet.gain.value = 0.48;
+          source.connect(target);
+          source.connect(delay);
+          delay.connect(fb);
+          fb.connect(delay);
+          delay.connect(wet);
+          wet.connect(target);
+          break;
+        }
+        case "GLITCH": {
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(1, time);
+          [0.015, 0.032, 0.05].forEach(c => {
+            g.gain.setValueAtTime(0, time + c);
+            g.gain.setValueAtTime(1.15, time + c + 0.007);
+          });
+          g.gain.exponentialRampToValueAtTime(0.001, time + 0.24);
+          source.connect(g);
+          g.connect(target);
+          break;
+        }
+        case "BEAT REPEAT": {
+          source.connect(target);
+          const interval = fx.params.interval ?? 0.07;
+          [1, 2].forEach(m => {
+            const d = ctx.createDelay(0.4);
+            d.delayTime.value = interval * m;
+            const g = ctx.createGain();
+            g.gain.value = 0.5 / m;
+            source.connect(d);
+            d.connect(g);
+            g.connect(target);
+          });
+          break;
+        }
+        default:
+          source.connect(target);
+      }
+    }
+
+    // ─────────────────────────────────────────────
+    // 6. DETERMINISTIC LOOKAHEAD SCHEDULER
+    // ─────────────────────────────────────────────
+    function scheduleNote(stepNumber, time) {
+      const anySolo = soloed.some(Boolean);
+      for (let ci = 0; ci < CHANNELS.length; ci++) {
+        const stepVal = pattern[ci][stepNumber];
+        const audible = anySolo ? soloed[ci] : !muted[ci];
+        if (stepVal > 0 && audible) {
+          const accent = stepVal === 2 ? 1.45 : 1.0;
+          const src = playVoice(audioCtx, ci, time, accent, liveNoiseBuffer, false);
+          if (src) routeChannelFX(audioCtx, channelFX[ci], src, time, masterBus);
+        }
+      }
+
+      const delayMs = Math.max(0, (time - audioCtx.currentTime) * 1000);
+      setTimeout(() => {
+        if (isPlaying) updatePlayhead(stepNumber);
+      }, delayMs);
+    }
+
+    function scheduler() {
+      while (nextNoteTime < audioCtx.currentTime + 0.05) {
+        scheduleNote(currentStep, nextNoteTime);
+        nextNoteTime += (60.0 / tempo) / 4;
+        currentStep = (currentStep + 1) % STEPS;
+      }
+      timerID = setTimeout(scheduler, 22);
+    }
+
+    function updatePlayhead(step) {
+      if (activePlayheadStep >= 0) {
+        for (let ci = 0; ci < CHANNELS.length; ci++) {
+          stepCells[ci][activePlayheadStep].classList.remove("playhead");
+        }
+      }
+      activePlayheadStep = step;
+      if (step >= 0) {
+        for (let ci = 0; ci < CHANNELS.length; ci++) {
+          stepCells[ci][step].classList.add("playhead");
+        }
+      }
+    }
+
+    function play() {
+      ensureAudio();
+      if (isPlaying) return;
+      isPlaying = true;
+      currentStep = 0;
+      nextNoteTime = audioCtx.currentTime + 0.03;
+      document.getElementById("btn-play").classList.add("active");
+      document.getElementById("engine-badge").textContent = "RUNNING";
+      scheduler();
+    }
+
+    function stop() {
+      isPlaying = false;
+      clearTimeout(timerID);
+      document.getElementById("btn-play").classList.remove("active");
+      document.getElementById("engine-badge").textContent = "STANDBY";
+      updatePlayhead(-1);
+    }
+
+    function clearPattern() {
+      pattern.forEach(row => row.fill(0));
+      syncPatternDOM();
+    }
+
+    // ─────────────────────────────────────────────
+    // 7. OFFLINE AUDIO CONTEXT WAV BOUNCE (44.1kHz)
+    // ─────────────────────────────────────────────
+    function encodeMonoWav(samples, sampleRate) {
+      const buffer = new ArrayBuffer(44 + samples.length * 2);
+      const view = new DataView(buffer);
+      const writeStr = (offset, str) => {
+        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+      };
+      writeStr(0, "RIFF");
+      view.setUint32(4, 36 + samples.length * 2, true);
+      writeStr(8, "WAVE");
+      writeStr(12, "fmt ");
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, "data");
+      view.setUint32(40, samples.length * 2, true);
+
+      let offset = 44;
+      for (let i = 0; i < samples.length; i++, offset += 2) {
+        const s = Math.max(-1, Math.min(1, samples[i]));
+        view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+      }
+      return new Blob([buffer], { type: "audio/wav" });
+    }
+
+    async function renderOfflineWav() {
+      const bars = parseInt(document.getElementById("bounce-bars").value, 10) || 2;
+      const sampleRate = 44100;
+      const stepSec = (60.0 / tempo) / 4;
+      const totalSteps = bars * STEPS;
+      const durationSec = totalSteps * stepSec + 0.35;
+      const frameCount = Math.ceil(durationSec * sampleRate);
+
+      const badge = document.getElementById("render-badge");
+      badge.textContent = "RENDERING...";
+      const t0 = performance.now();
+
+      const offCtx = new OfflineAudioContext(1, frameCount, sampleRate);
+      const offNoise = createNoiseBuffer(offCtx);
+      const graph = buildMasterGraph(offCtx);
+      graph.out.connect(offCtx.destination);
+
+      const anySolo = soloed.some(Boolean);
+      for (let stepIdx = 0; stepIdx < totalSteps; stepIdx++) {
+        const s = stepIdx % STEPS;
+        const time = 0.01 + stepIdx * stepSec;
+        for (let ci = 0; ci < CHANNELS.length; ci++) {
+          const stepVal = pattern[ci][s];
+          const audible = anySolo ? soloed[ci] : !muted[ci];
+          if (stepVal > 0 && audible) {
+            const accent = stepVal === 2 ? 1.45 : 1.0;
+            const src = playVoice(offCtx, ci, time, accent, offNoise, true);
+            if (src) routeChannelFX(offCtx, channelFX[ci], src, time, graph.bus);
+          }
+        }
+      }
+
+      const rendered = await offCtx.startRendering();
+      const wavBlob = encodeMonoWav(rendered.getChannelData(0), sampleRate);
+      const elapsed = Math.round(performance.now() - t0);
+      badge.textContent = `${Math.round(wavBlob.size / 1024)}KB (${elapsed}MS)`;
+
+      const url = URL.createObjectURL(wavBlob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `zombie-idm-v13-${tempo}bpm-${bars}bar.wav`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
+    // ─────────────────────────────────────────────
+    // 8. MUTATION, THEMES & CONTROLS
+    // ─────────────────────────────────────────────
+    function mutateSingleVoice(ci, intensity = 1.0) {
+      const d = voiceDNA[ci];
+      const jitter = (val, pct) => val * (1 + (Math.random() * 2 - 1) * pct * intensity);
+      const bounds = [[32, 66], [135, 300], [60, 140], [105, 240], [180, 420], [210, 520], [190, 480], [280, 680]][ci];
+      d.pitch = Math.min(bounds[1], Math.max(bounds[0], jitter(d.pitch, 0.35)));
+      d.snapHz = Math.min(2200, Math.max(180, jitter(d.snapHz, 0.45)));
+      d.fmRatio = +(Math.min(5.5, Math.max(1.1, jitter(d.fmRatio, 0.45)))).toFixed(3);
+      d.fmDepth = Math.min(1.4, Math.max(0.25, jitter(d.fmDepth, 0.4)));
+      d.grit = Math.min(1.3, Math.max(0.2, jitter(d.grit, 0.4)));
+      d.metal = Math.min(1.4, Math.max(0.3, jitter(d.metal, 0.35)));
+      d.decay = ci === 5
+        ? Math.min(0.11, Math.max(0.03, jitter(d.decay, 0.35)))
+        : Math.min(0.60, Math.max(0.12, jitter(d.decay, 0.35)));
+      updateDNALabels();
+    }
+
+    function idmFullRandomizer() {
+      CHANNELS.forEach((ch, ci) => {
+        mutateSingleVoice(ci, 1.0);
+        if (Math.random() < 0.65) {
+          const name = FX_LIST[Math.floor(Math.random() * FX_LIST.length)];
+          channelFX[ci] = {
+            name,
+            params: {
+              freq: 60 + Math.random() * 240,
+              cutoff: 900 + Math.random() * 2200,
+              time: 0.07 + Math.random() * 0.18,
+              interval: 0.05 + Math.random() * 0.08
+            }
+          };
+          document.getElementById(`fx-${ci}`).textContent = name;
+        } else {
+          channelFX[ci] = { name: null, params: {} };
+          document.getElementById(`fx-${ci}`).textContent = "";
+        }
+      });
+      document.getElementById("fx-info").textContent = "☢ MUTATION APPLIED: VOICES & CHANNEL FX RE-SYNTHESIZED";
+    }
+
+    function permutatePattern() {
+      CHANNELS.forEach((_, ci) => {
+        const density = ci === 0 ? 0.28 : ci === 5 ? 0.55 : 0.24;
+        for (let s = 0; s < STEPS; s++) {
+          pattern[ci][s] = Math.random() < density ? (Math.random() < 0.28 ? 2 : 1) : 0;
+        }
+      });
+      pattern[0][0] = 2;
+      syncPatternDOM();
+      document.getElementById("fx-info").textContent = "☣ PATTERN PERMUTATED: SYNCOPATED IDM TRIGGERS GENERATED";
+    }
+
+    function resetAllDNAAndFX() {
+      voiceDNA = createDefaultDNA();
+      updateDNALabels();
+      CHANNELS.forEach((_, ci) => {
+        channelFX[ci] = { name: null, params: {} };
+        document.getElementById(`fx-${ci}`).textContent = "";
+      });
+      document.getElementById("fx-info").textContent = "☮ FACTORY DNA & DRY BUS RESTORED";
+    }
+
+    function setTheme(themeKey, label, btnId) {
+      if (themeKey === "ascii-yellow") {
+        document.documentElement.removeAttribute("data-theme");
+      } else {
+        document.documentElement.setAttribute("data-theme", themeKey);
+      }
+      document.getElementById("theme-badge").textContent = label;
+      ["theme-yellow", "theme-green", "theme-bw", "theme-wb"].forEach(id => {
+        document.getElementById(id).classList.toggle("active", id === btnId);
+      });
+    }
+
+    function setGlyphMode(idx) {
+      activeGlyphSet = idx;
+      [0, 1, 2].forEach(i => {
+        document.getElementById(`glyph-mode-${i}`).classList.toggle("active", i === idx);
+      });
+      syncPatternDOM();
+    }
+
+    function setTempo(val) {
+      tempo = Math.max(60, Math.min(220, parseInt(val, 10) || 142));
+      document.getElementById("tempo").value = tempo;
+      document.getElementById("bpm-num").value = tempo;
+    }
+
+    // Event Bindings
+    document.getElementById("btn-play").addEventListener("click", play);
+    document.getElementById("btn-stop").addEventListener("click", stop);
+    document.getElementById("btn-clear").addEventListener("click", clearPattern);
+    document.getElementById("btn-idm-rand").addEventListener("click", idmFullRandomizer);
+    document.getElementById("btn-perm-pattern").addEventListener("click", permutatePattern);
+    document.getElementById("btn-reset-all").addEventListener("click", resetAllDNAAndFX);
+    document.getElementById("btn-render-wav").addEventListener("click", renderOfflineWav);
+
+    const driftBtn = document.getElementById("btn-toggle-drift");
+    driftBtn.addEventListener("click", () => {
+      macros.hitDriftEnabled = !macros.hitDriftEnabled;
+      driftBtn.classList.toggle("active", macros.hitDriftEnabled);
+      driftBtn.textContent = macros.hitDriftEnabled ? "😈" : "🤖";
+    });
+
+    document.getElementById("theme-yellow").addEventListener("click", () => setTheme("ascii-yellow", "ASCII YELLOW", "theme-yellow"));
+    document.getElementById("theme-green").addEventListener("click", () => setTheme("ascii-green", "ASCII GREEN", "theme-green"));
+    document.getElementById("theme-bw").addEventListener("click", () => setTheme("bw-pos", "B&W POSITIVE", "theme-bw"));
+    document.getElementById("theme-wb").addEventListener("click", () => setTheme("wb-neg", "W&B NEGATIVE", "theme-wb"));
+
+    [0, 1, 2].forEach(i => {
+      document.getElementById(`glyph-mode-${i}`).addEventListener("click", () => setGlyphMode(i));
+    });
+
+    document.getElementById("tempo").addEventListener("input", e => setTempo(e.target.value));
+    document.getElementById("bpm-num").addEventListener("change", e => setTempo(e.target.value));
+    document.getElementById("bpm-dec").addEventListener("click", () => setTempo(tempo - 5));
+    document.getElementById("bpm-inc").addEventListener("click", () => setTempo(tempo + 5));
+
+    document.getElementById("macro-transient").addEventListener("input", e => {
+      macros.transient = e.target.value / 100;
+      document.getElementById("val-transient").textContent = `${e.target.value}%`;
+    });
+    document.getElementById("macro-metallic").addEventListener("input", e => {
+      macros.metallic = e.target.value / 100;
+      document.getElementById("val-metallic").textContent = `${e.target.value}%`;
+    });
+    document.getElementById("macro-grit").addEventListener("input", e => {
+      macros.grit = e.target.value / 100;
+      document.getElementById("val-grit").textContent = `${e.target.value}%`;
+    });
+    document.getElementById("macro-drift").addEventListener("input", e => {
+      macros.drift = e.target.value / 100;
+      document.getElementById("val-drift").textContent = `${e.target.value}%`;
+    });
+
+    document.getElementById("comp-thresh").addEventListener("input", e => {
+      masterParams.compThresh = parseFloat(e.target.value);
+      document.getElementById("val-comp-thresh").textContent = `${masterParams.compThresh} dB`;
+      if (masterCompressor) masterCompressor.threshold.setTargetAtTime(masterParams.compThresh, audioCtx.currentTime, 0.01);
+    });
+    document.getElementById("lim-ceil").addEventListener("input", e => {
+      masterParams.limCeilingDb = parseFloat(e.target.value);
+      document.getElementById("val-lim-ceil").textContent = `${masterParams.limCeilingDb.toFixed(1)} dB`;
+      if (masterLimiter) masterLimiter.threshold.setTargetAtTime(masterParams.limCeilingDb, audioCtx.currentTime, 0.01);
+    });
+    document.getElementById("master-out").addEventListener("input", e => {
+      masterParams.outGain = parseFloat(e.target.value) / 100;
+      document.getElementById("val-master-out").textContent = `${e.target.value}%`;
+      if (masterOutGain) masterOutGain.gain.setTargetAtTime(masterParams.outGain, audioCtx.currentTime, 0.01);
+    });
+
+    const limToggleBtn = document.getElementById("btn-limiter-toggle");
+    limToggleBtn.addEventListener("click", () => {
+      limiterEnabled = !limiterEnabled;
+      limToggleBtn.classList.toggle("soloed", limiterEnabled);
+      limToggleBtn.textContent = limiterEnabled ? "ON" : "OFF";
+      updateLimiterRouting();
+    });
+
+    // Live Meter Loop
+    const meterData = new Float32Array(256);
+    function updateMeters() {
+      if (audioCtx && masterCompressor && masterAnalyser) {
+        const compGR = Math.abs(Math.min(0, masterCompressor.reduction || 0));
+        document.getElementById("meter-comp-bar").style.width = `${Math.min(100, (compGR / 24) * 100)}%`;
+        document.getElementById("meter-comp-text").textContent = `-${compGR.toFixed(1)} dB`;
+
+        masterAnalyser.getFloatTimeDomainData(meterData);
+        let peak = 0;
+        for (let i = 0; i < meterData.length; i++) {
+          const abs = Math.abs(meterData[i]);
+          if (abs > peak) peak = abs;
+        }
+        const peakDb = peak > 0.0001 ? 20 * Math.log10(peak) : -60;
+        document.getElementById("meter-peak-bar").style.width = `${Math.max(0, Math.min(100, ((peakDb + 48) / 48) * 100))}%`;
+        document.getElementById("meter-peak-text").textContent = peakDb <= -59 ? "-inf dB" : `${peakDb.toFixed(1)} dB`;
+      }
+      requestAnimationFrame(updateMeters);
+    }
+    requestAnimationFrame(updateMeters);
+
+    document.addEventListener("keydown", e => {
+      if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        isPlaying ? stop() : play();
+      } else if (e.key === "g" || e.key === "G") {
+        setGlyphMode((activeGlyphSet + 1) % GLYPH_SETS.length);
+      }
+    });
+
+    // Seed Default IDM Pattern
+    (function seedPattern() {
+      pattern[0][0] = 2; pattern[0][3] = 1; pattern[0][6] = 1; pattern[0][10] = 2; pattern[0][14] = 1;
+      pattern[1][4] = 2; pattern[1][11] = 1; pattern[1][12] = 2; pattern[1][15] = 1;
+      pattern[2][2] = 1; pattern[2][9] = 2;
+      pattern[3][5] = 1; pattern[3][13] = 2;
+      pattern[4][7] = 2; pattern[4][14] = 1;
+      [0, 1, 2, 4, 6, 8, 9, 10, 12, 13, 14, 15].forEach((s, i) => {
+        pattern[5][s] = i % 3 === 0 ? 2 : 1;
+      });
+      pattern[6][6] = 1; pattern[6][14] = 2;
+      pattern[7][4] = 1; pattern[7][12] = 2;
+      syncPatternDOM();
+    })();
+  </script>
+</body>
+</html>
